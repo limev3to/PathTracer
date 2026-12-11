@@ -16,16 +16,36 @@ void Scene::Render(Framebuffer& framebuffer, Camera& camera)
             // Generate a ray using the camera
             Ray ray = camera.GetRay(uv);
 
+            // Initialize intersection information.
+            HitRecord record;
+            bool hit = false;
+            float closestT = 1000.0f;
+
+            // Test the ray against each object.
+            for (auto& object : m_objects) 
+            {
+                if (object->Hit(ray, 0.0f, closestT, record)) 
+                {
+                    closestT = record.t;
+                    hit = true;
+                }
+            }
+
             // Calculate the color returned by the ray
-            glm::vec3 rayColor = GetSkyColor(ray);
+            glm::vec3 color = (hit) ? record.color : GetSkyColor(ray);
 
             // Set the framebuffer pixel to the color
-            framebuffer.SetPixel(x, y, rayColor);
+            framebuffer.SetPixel(x, y, color);
         }
     }
 
     // Upload the pixel data to the SDL texture
     framebuffer.Update();
+}
+
+void Scene::AddObject(std::unique_ptr<Object> object)
+{
+    m_objects.push_back(std::move(object));
 }
 
 glm::vec3 Scene::GetSkyColor(const Ray& ray) const

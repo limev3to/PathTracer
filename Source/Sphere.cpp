@@ -5,6 +5,8 @@ bool Sphere::Hit(const Ray& ray, float tMin, float tMax, HitRecord& hit) const
 {
     float t;
     // Test for a ray-sphere intersection.
+    //if (!Intersection::RaySphere(ray, m_position, m_radius, tMin, tMax, t)) return false;
+
     if (Intersection::RaySphere(ray, m_position, m_radius, tMin, tMax, t))
     {
         // Populate the hit record.
