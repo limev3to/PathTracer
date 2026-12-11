@@ -52,7 +52,7 @@ int main(int argc, char* argv[])
     scene.AddObject(std::make_unique<Sphere>(glm::vec3(0, 1, -2), 0.1f, glm::vec3(0, 0, 1)));
     scene.AddObject(std::make_unique<Sphere>(glm::vec3(4, 0, -6), 0.5f, glm::vec3(0, 1, 0)));
 
-
+    scene.AddObject(std::make_unique<Plane>(glm::vec3{ 0, 1, 0, }, glm::vec3{ 0, 1, 0 }, glm::vec3{ 0, 1, 1 }));
 
     bool quit = false;
 

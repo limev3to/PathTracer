@@ -12,6 +12,6 @@ public:
 	bool Hit(const Ray& ray, float tMin, float tMax, HitRecord& hit) const override;
 
 private:
-	glm::vec3 m_normal = glm::vec3(0, 1, 0);
+	glm::vec3 m_normal = glm::vec3(0);
 
 };
