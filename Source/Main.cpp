@@ -5,8 +5,10 @@
 #include "Sphere.h"
 #include "Plane.h"
 #include "Material.h"
+#include "Random.h"
 
-#include <cstdlib>
+#define GLM_ENABLE_EXPERIMENTAL
+#include <glm/gtx/color_space.hpp>
 
 constexpr int WIDTH = 1280;
 constexpr int HEIGHT = 720;
@@ -23,8 +25,8 @@ glm::vec3 RayColor(const Ray& ray)
     float t = (direction.y + 1.0f) * 0.5f;
 
     // define the bottom and top colors of the sky gradient
-    glm::vec3 white{ 1.0f, 1.0f, 1.0f };
-    glm::vec3 blue{ 0.5f, 0.7f, 1.0f };
+    glm::vec3 white{ .75f, .75f, .75f };
+    glm::vec3 blue{ 0.7f, 0.4f, 1.0f };
 
     // linearly interpolate between white and blue using t.
     return glm::mix(white, blue, t);
@@ -42,39 +44,75 @@ int main(int argc, char* argv[])
 
     Framebuffer framebuffer(renderer.GetRenderer(), WIDTH, HEIGHT);
 
-    Camera camera(glm::vec3(0, 0, -7), glm::vec3(0, 0, 0), aspectRatio);
+    Camera camera(glm::vec3(2, 4, -7), glm::vec3(0, 0, 0), aspectRatio);
     Scene scene{};
-
-    //std::shared_ptr<Material> red_material = std::make_shared<Lambertian>(glm::vec3{ .75, 1, .25 });
-    //std::shared_ptr<Material> green_material = std::make_shared<Lambertian>(glm::vec3{ 0.25, .5, .65 });
-    //std::shared_ptr<Material> blue_material = std::make_shared<Lambertian>(glm::vec3{ 0, 0, .75 });
-    //std::shared_ptr<Material> metal_material = std::make_shared<Metal>(glm::vec3{ 0.75, .5, 1 }, 0.2f);
-    //std::shared_ptr<Material> white_material = std::make_shared<Lambertian>(glm::vec3{ 0.25, .5, .85 });
-
-    //scene.AddObject(std::make_unique<Sphere>(glm::vec3{ 2, 1, -5 }, 1.0f, metal_material));
-    //scene.AddObject(std::make_unique<Sphere>(glm::vec3{ -2, 2, -7 }, 2.0f, red_material));
-    //scene.AddObject(std::make_unique<Sphere>(glm::vec3{ 3, -1, -3 }, 1.0f, blue_material));
-    //scene.AddObject(std::make_unique<Plane>(glm::vec3{ 0, -1, 0, }, glm::vec3{ 0, 1, 0 }, white_material));
-
-    // create dielectric materials
-    auto glassMaterial = std::make_shared<Dielectric>(glm::vec3{ 1.0f, 1.0f, 2.0f }, 2.5f);
-    auto coloredGlassMaterial = std::make_shared<Dielectric>(glm::vec3{ 0.5f, 0.8f, 1.0f }, 1.3f);
-
-    // create emissive materials
-    auto whiteLightMaterial = std::make_shared<Emissive>(glm::vec3{ 1.0f, 1.0f, 1.0f }, 4.0f);
-    auto redLightMaterial = std::make_shared<Emissive>(glm::vec3{ 2.0f, 0.0f, 0.0f }, 3.0f);
-
-    // add dielectric objects
-    scene.AddObject(std::make_unique<Sphere>(glm::vec3{ -3.0f, 0.0f, -3.0f }, 2.0f, glassMaterial));
-    scene.AddObject(std::make_unique<Sphere>(glm::vec3{ 2.0f, 0.0f, 2.0f }, 1.5f, coloredGlassMaterial));
-
-    // add emissive objects
-    scene.AddObject(std::make_unique<Sphere>(glm::vec3{ 0.0f, 3.0f, -3.0f }, 1.5f, whiteLightMaterial));
-    scene.AddObject(std::make_unique<Sphere>(glm::vec3{ 3.0f, 1.0f, -1.0f }, 1.0f, redLightMaterial));
 
     // add ground plane
     auto groundMaterial = std::make_shared<Lambertian>(glm::vec3{ 0.5f, 0.5f, 0.5f });
-    scene.AddObject(std::make_unique<Plane>(glm::vec3{ 0.0f, -2.0f, 0.0f }, glm::vec3{ 0.0f, 1.0f, 0.0f }, groundMaterial));
+    scene.AddObject(std::make_unique<Plane>(glm::vec3{ 0.0f, 0.0f, 0.0f }, glm::vec3{ 0.0f, 1.0f, 0.0f }, groundMaterial));
+
+    for (int a = -11; a < 11; a++)
+    {
+        for (int b = -11; b < 11; b++)
+        {
+            glm::vec3 position{ a + 0.9f * Random::GetFloat(), 0.2f, b + 0.9f * Random::GetFloat() };
+
+            glm::vec3 largeSpherePosition{ 2.0f, 0.6f, 0.0f };
+
+            if (glm::length(position - largeSpherePosition) > 0.9f)
+            {
+                std::shared_ptr<Material> sphereMaterial;
+
+                // use random number for material type
+                float chooseMaterial = Random::GetFloat();
+                if (chooseMaterial < 0.7f)
+                {
+                    // diffuse/lambertian material
+                    glm::vec3 albedo = glm::rgbColor(glm::vec3{ Random::GetFloat(0.0f, 360.0f), 1.0f, 1.0f });
+
+                    sphereMaterial = std::make_shared<Lambertian>(albedo);
+                }
+                else if (chooseMaterial < 0.85f)
+                {
+                    // metal/reflective material
+                    glm::vec3 albedo{
+                        Random::GetFloat(0.5f, 1.0f),
+                        Random::GetFloat(0.5f, 1.0f),
+                        Random::GetFloat(0.5f, 1.0f)
+                    };
+
+                    float fuzz = Random::GetFloat(0.0f, 0.5f);
+                    sphereMaterial = std::make_shared<Metal>(albedo, fuzz);
+                }
+                else if (chooseMaterial < 0.9f)
+                {
+                    // dielectric/clear material
+                    glm::vec3 albedo = glm::rgbColor(glm::vec3{ Random::GetFloat(0.0f, 360.0f), 1.0f, 1.0f });
+
+                    sphereMaterial = std::make_shared<Dielectric>(albedo, 1.0f);
+                }
+                else
+                {
+                    // emissive material (emits light)
+                    glm::vec3 albedo = glm::rgbColor(glm::vec3{ Random::GetFloat(0.0f, 360.0f), 1.0f, 1.0f });
+
+                    sphereMaterial = std::make_shared<Emissive>(albedo, Random::GetFloat(2.0f, 5.0f));
+                }
+
+                scene.AddObject(std::make_unique<Sphere>(position, 0.2f, sphereMaterial));
+            }
+        }
+    }
+
+    // place large spheres in the scene
+    auto material1 = std::make_shared<Dielectric>(glm::vec3{ 0.75f, 0.95f, 0.55f }, 1.5f);
+    scene.AddObject(std::make_unique<Sphere>(glm::vec3{ 0.5f, .75f, 0.0f }, 1.0f, material1));
+
+    auto material2 = std::make_shared<Lambertian>(glm::vec3{ 0.8f, 0.4f, 0.2f });
+    scene.AddObject(std::make_unique<Sphere>(glm::vec3{ -4.0f, 1.0f, 0.0f }, 1.0f, material2));
+
+    auto material3 = std::make_shared<Metal>(glm::vec3{ 0.7f, 0.6f, 0.5f }, 0.0f);
+    scene.AddObject(std::make_unique<Sphere>(glm::vec3{ 4.0f, 1.0f, 0.0f }, 1.0f, material3));
 
 
 
@@ -98,7 +136,7 @@ int main(int argc, char* argv[])
         if (quit)
             break;
 
-        scene.Render(framebuffer, camera, 200, 7);
+        scene.Render(framebuffer, camera, 300, 8);
 
         framebuffer.Update();
 

@@ -41,7 +41,7 @@ void Scene::Render(Framebuffer& framebuffer, Camera& camera, size_t numSamples, 
             framebuffer.SetPixel(x, y, pixelColor);
         }
         
-        //std::cout << (static_cast<float>(y) / framebuffer.GetHeight()) * 100.0f << "%" << std::endl;
+        std::cout << (static_cast<float>(y) / framebuffer.GetHeight()) * 100.0f << "%" << std::endl;
     }
 }
 
