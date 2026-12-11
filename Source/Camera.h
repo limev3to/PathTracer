@@ -9,6 +9,19 @@ public:
 	{
 		CalculateViewport();
 	}
+	Camera(const glm::vec3& eye, float aspectRatio = 1.0f) : m_aspectRatio(aspectRatio), m_eye(eye)
+	{
+		CalculateViewport();
+	}
+	Camera(const glm::vec3& eye, const glm::vec3& lookAt, float aspectRatio = 1.0f) : m_aspectRatio(aspectRatio), m_eye(eye), m_forward(glm::normalize(lookAt - eye))
+	{
+		m_right = glm::normalize(glm::cross(m_forward, glm::vec3(0.0f, 1.0f, 0.0f)));
+		m_up = glm::cross(m_right, m_forward);
+
+		CalculateViewport();
+	}
+
+	void SetEye(const glm::vec3& eye) { m_eye = eye; }
 
 	Ray GetRay(const glm::vec2& uv) const;
 
