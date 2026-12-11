@@ -1,5 +1,6 @@
 #pragma once
 #include <glm/glm.hpp>
+#include <memory>
 
 class Ray {
 
@@ -28,8 +29,8 @@ public:
 
 struct HitRecord
 {
-    glm::vec3 point{};
-    glm::vec3 normal{};
     float t = 0;
-    glm::vec3 color{};
+    glm::vec3 point{};
+    std::shared_ptr<class Material> material;
+    glm::vec3 normal{};
 };

@@ -1,7 +1,11 @@
+#pragma once
+
 #include "Scene.h"
 #include "Random.h"
+#include "Material.h"
+#include <iostream>
 
-void Scene::Render(Framebuffer& framebuffer, Camera& camera, size_t numSamples)
+void Scene::Render(Framebuffer& framebuffer, Camera& camera, size_t numSamples, size_t depth)
 {
 
     if (numSamples < 1) { return; }
@@ -27,7 +31,7 @@ void Scene::Render(Framebuffer& framebuffer, Camera& camera, size_t numSamples)
                 Ray ray = camera.GetRay(uv);
 
                 // Trace the ray and add its color to the pixel's accumulated color.
-                color += Trace(ray); 
+                color += Trace(ray, depth); 
             }
 
             // Average the accumulated sample colors.
@@ -36,7 +40,39 @@ void Scene::Render(Framebuffer& framebuffer, Camera& camera, size_t numSamples)
             // Set the framebuffer pixel.
             framebuffer.SetPixel(x, y, pixelColor);
         }
+        
+        //std::cout << (static_cast<float>(y) / framebuffer.GetHeight()) * 100.0f << "%" << std::endl;
     }
+}
+
+glm::vec3 Scene::Trace(const Ray& ray, int depth)
+{
+    if (depth == 0) return { 0.0f, 0.0f, 0.0f };
+
+    HitRecord record;
+    bool hit = false;
+    float closest = std::numeric_limits<float>::infinity();
+
+    for (auto& object : m_objects)
+    {
+        if (object->Hit(ray, 0.01f, closest, record))
+        {
+            closest = record.t;
+            hit = true;
+        }
+    }
+
+    if (hit)
+    {
+        glm::vec3 attenuation;
+        Ray scatter;
+        if (record.material->Scatter(ray, record, attenuation, scatter))
+            return attenuation * Trace(scatter, depth - 1);
+
+        return glm::vec3{ 0.0f, 0.0f, 0.0f };
+    }
+
+    return GetSkyColor(ray);
 }
 
 void Scene::AddObject(std::unique_ptr<Object> object)
@@ -60,22 +96,4 @@ glm::vec3 Scene::GetSkyColor(const Ray& ray) const
     glm::vec3 rayColor = glm::mix(m_skyTop, m_skyBottom, t);
 
     return rayColor;
-}
-
-glm::vec3 Scene::Trace(const Ray& ray)
-{
-    HitRecord record;
-    bool hit = false;
-    float closest = std::numeric_limits<float>::infinity();
-
-    for (auto& object : m_objects)
-    {
-        if (object->Hit(ray, 0.01f, closest, record))
-        {
-            closest = record.t;
-            hit = true;
-        }
-    }
-
-    return (hit) ? record.color : GetSkyColor(ray);
 }
