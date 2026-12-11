@@ -7,6 +7,11 @@
 
 #include <cstdlib>
 
+constexpr int WIDTH = 800;
+constexpr int HEIGHT = 600;
+
+constexpr float aspectRatio = WIDTH / HEIGHT;
+
 glm::vec3 RayColor(const Ray& ray)
 {
     // normalize ray direction
@@ -26,11 +31,6 @@ glm::vec3 RayColor(const Ray& ray)
 
 int main(int argc, char* argv[])
 {
-    constexpr int WIDTH = 800;
-    constexpr int HEIGHT = 600;
-    
-    constexpr float aspectRatio = WIDTH / HEIGHT;
-
     Renderer renderer;
 
     if (!renderer.Initialize("Path Tracer", WIDTH, HEIGHT))
@@ -43,16 +43,13 @@ int main(int argc, char* argv[])
 
     Camera camera;
     camera.m_aspectRatio = aspectRatio;
-
     Scene scene{};
 
+    scene.AddObject(std::make_unique<Sphere>(glm::vec3(0, 2, -5), 1.0f, glm::vec3(0.35, 0.5, 0.65)));
+    scene.AddObject(std::make_unique<Sphere>(glm::vec3(2, 1, -4), 0.75f, glm::vec3(0.25, 0.75, 1)));
+    scene.AddObject(std::make_unique<Sphere>(glm::vec3(2, 0, -5), 0.5f, glm::vec3(0.75, 1, 0.25)));
 
-
-    scene.AddObject(std::make_unique<Sphere>(glm::vec3(0, 0, -5), 1.0f, glm::vec3(0, 0, 0)));
-    scene.AddObject(std::make_unique<Sphere>(glm::vec3(0, 1, -2), 0.1f, glm::vec3(0, 0, 1)));
-    scene.AddObject(std::make_unique<Sphere>(glm::vec3(4, 0, -6), 0.5f, glm::vec3(0, 1, 0)));
-
-    scene.AddObject(std::make_unique<Plane>(glm::vec3{ 0, 1, 0, }, glm::vec3{ 0, 1, 0 }, glm::vec3{ 0, 1, 1 }));
+    scene.AddObject(std::make_unique<Plane>(glm::vec3{ 0, -1, 0, }, glm::vec3{ 0, 1, 0 }, glm::vec3{ 0, 1, 1 }));
 
     bool quit = false;
 
@@ -73,12 +70,10 @@ int main(int argc, char* argv[])
         if (quit)
             break;
 
-        // Clear the framebuffer to black.
-        framebuffer.Clear();
+        scene.Render(framebuffer, camera, 50);
 
-        scene.Render(framebuffer, camera);
+        framebuffer.Update();
 
-        // Display the framebuffer texture.
         renderer.Present(framebuffer.GetTexture());
     }
 
